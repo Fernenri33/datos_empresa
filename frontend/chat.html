@@ -1,0 +1,48 @@
+<!DOCTYPE html>
+<html lang="es">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Chat con los datos</title>
+    <link rel="stylesheet" href="/static/styles.css" />
+    <link rel="stylesheet" href="/static/chat.css" />
+  </head>
+  <body>
+    <main class="chat-layout">
+      <aside class="chat-sidebar card">
+        <a class="chat-back" href="/">Volver a mis archivos</a>
+        <h1>Chat con tus datos</h1>
+        <button id="newChatBtn" type="button">Nuevo chat</button>
+        <details open>
+          <summary>Historial de chats</summary>
+          <div id="conversationList" class="conversation-list" aria-live="polite"></div>
+        </details>
+        <p class="muted">El historial conserva los mensajes y una copia de los datos consultados. Para cambiar los archivos, inicia un nuevo chat.</p>
+        <p class="muted">Consulta los archivos cargados en esta pestaña o tus archivos guardados. No necesitas guardarlos para conversar.</p>
+        <details class="chat-files" open>
+          <summary>Archivos para consultar</summary>
+        <label class="dataset-choice" style="margin-bottom: 12px;">
+          <input id="selectAllDatasets" type="checkbox" disabled />
+          <span>Seleccionar todos</span>
+        </label>
+        <div id="datasetList" class="dataset-list"></div>
+        </details>
+      </aside>
+      <section class="chat-panel card">
+        <header class="chat-header">
+          <div>
+            <span class="eyebrow">ASISTENTE EMPRESARIAL</span>
+            <h2 id="chatTitle">Preguntas sobre tus datos</h2>
+          </div>
+          <button id="clearViewBtn" class="outline" type="button">Limpiar vista</button>
+        </header>
+        <div id="messages" class="messages" aria-live="polite"></div>
+        <form id="chatForm" class="chat-form">
+          <textarea id="chatInput" maxlength="4000" placeholder="Ejemplo: ¿Qué archivo tiene mayores ventas?" required></textarea>
+          <button id="sendBtn" class="secondary" type="submit">Enviar</button>
+        </form>
+      </section>
+    </main>
+    <script src="/static/chat.js"></script>
+  </body>
+</html>

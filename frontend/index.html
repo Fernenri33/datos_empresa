@@ -1,0 +1,775 @@
+<!DOCTYPE html>
+<html lang="es">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Dashboard Empresarial IA</title>
+    <style>
+      * { box-sizing: border-box; font-family: 'Segoe UI', sans-serif; }
+      body { margin: 0; background: #0f172a; color: #e2e8f0; }
+      .container { max-width: 1200px; margin: 0 auto; padding: 24px; }
+      .card { background: #111827; border: 1px solid #334155; border-radius: 16px; padding: 20px; margin-bottom: 20px; }
+      .toolbar { display: flex; gap: 12px; flex-wrap: wrap; align-items: center; }
+      button { background: #2563eb; color: white; border: none; border-radius: 10px; padding: 10px 16px; cursor: pointer; }
+      button.secondary { background: #16a34a; }
+      button.warning { background: #f59e0b; }
+      input[type="file"] { background: #0b1220; color: white; border: 1px solid #334155; border-radius: 10px; padding: 10px; }
+      textarea { width: 100%; min-height: 160px; border-radius: 10px; border: 1px solid #334155; background: #020817; color: #e2e8f0; padding: 12px; }
+      .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 16px; }
+      .metric { background: #0b1220; border: 1px solid #334155; border-radius: 12px; padding: 16px; }
+      .metric label { display: block; color: #94a3b8; font-size: 12px; margin-bottom: 8px; }
+      .metric strong { font-size: 24px; }
+      pre { white-space: pre-wrap; word-break: break-word; }
+      .suggestions { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 12px; }
+      .pill { background: #1e293b; border: 1px solid #475569; border-radius: 999px; padding: 6px 10px; color: #e2e8f0; cursor: pointer; }
+      .chart-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 360px), 1fr)); gap: 20px; }
+      .chart { background: #0b1220; border: 1px solid #334155; border-radius: 12px; padding: 16px; min-width: 0; }
+      .chart h3 { margin-top: 0; }
+      .chart svg { display: block; width: 100%; height: auto; }
+      .chart-empty { color: #94a3b8; padding: 32px 0; }
+      .chart-scroll { overflow-x: auto; }
+      button:disabled { opacity: .6; cursor: wait; }
+      select { max-width: 100%; background: #0b1220; color: #e2e8f0; padding: 10px; border: 1px solid #475569; border-radius: 10px; }
+      #uploadStatus { white-space: pre-line; color: #cbd5e1; }
+      .examples { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 12px; }
+      .examples a { color: #93c5fd; }
+      [hidden] { display: none !important; }
+      .upload-item { display: flex; gap: 12px; align-items: center; justify-content: space-between; flex-wrap: wrap; padding: 12px; margin: 8px 0; border: 1px solid #334155; border-radius: 10px; }
+      .upload-item.active { border-color: #60a5fa; background: #172554; }
+      .upload-item.error { border-color: #f87171; }
+      .upload-item span { overflow-wrap: anywhere; }
+      #reportSection { scroll-margin-top: 24px; }
+      .carousel-controls { margin-bottom: 16px; }
+      .dataset-block { border-top: 1px solid #334155; padding: 20px 0; }
+      #allSummaries, #allCharts { scroll-margin-top: 24px; }
+      .saved-files { margin-top: 16px; }
+      .saved-file { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 10px 0; border-top: 1px solid #334155; }
+      .saved-file-actions { display: flex; gap: 8px; }
+    </style>
+    <link rel="stylesheet" href="/static/styles.css" />
+  </head>
+  <body>
+    <div class="container">
+      <header class="masthead">
+        <div><span class="eyebrow">ESPACIO DE ANÁLISIS</span><p class="brand">Datos claros. Decisiones mejor informadas.</p></div>
+        <div class="account-toolbar">
+          <span id="accountEmail" class="muted"></span>
+          <a class="report-shortcut" href="#reportSection">Ir al reporte ↓</a>
+          <button id="logoutBtn" class="outline">Cerrar sesión</button>
+        </div>
+      </header>
+      <p id="accountStatus" role="status"></p>
+      <div class="session-stats" aria-label="Resumen de la sesión">
+        <div><span id="sessionCount">0</span><small>Archivos cargados</small></div>
+        <div><span id="sessionRows">0</span><small>Registros disponibles</small></div>
+        <div><span id="sessionReports">0</span><small>Análisis generados</small></div>
+      </div>
+      <nav class="workspace-nav" aria-label="Secciones del espacio">
+        <a href="#dataSection">Mis archivos</a>
+        <a href="#summaryCard">Resumen</a>
+        <a href="#chartsCard">Gráficas</a>
+        <a href="#reportSection">Reporte y PDF</a>
+        <a href="/chat">Chat con mis datos</a>
+      </nav>
+      <div class="card upload-card" id="dataSection">
+        <span class="eyebrow">01 / TUS DATOS</span>
+        <h1>Tus archivos, en un solo lugar</h1>
+        <p class="intro">Carga tus archivos, explora cada negocio y lleva tus hallazgos a un reporte.</p>
+        <div class="toolbar">
+          <label class="file-label" for="fileInput">Agregar CSV o JSON</label>
+          <input id="fileInput" type="file" accept=".csv,.json" multiple aria-label="Seleccionar archivos CSV o JSON" />
+          </div>
+        <details class="action-group">
+          <summary>Analizar con IA <small>Un archivo o todos los cargados</small></summary>
+          <div class="toolbar disclosure-content">
+          <button id="analyzeBtn" class="secondary">Analizar archivo visible con IA</button>
+          <button id="analyzeAllBtn" class="secondary">Analizar todos los archivos con IA</button>
+          </div></details>
+        <details class="action-group">
+          <summary>Descargar reportes PDF <small>Archivo actual o sesión completa</small></summary>
+          <div class="toolbar disclosure-content">
+          <button id="pdfBtn" class="warning">Descargar PDF actual</button>
+          <button id="pdfAllBtn" class="outline">Descargar PDF completo</button>
+          </div></details>
+        <div class="toolbar disclosure-content">
+          <button id="openChatBtn" class="secondary" onclick="location.href='/chat'">Ir a chat</button>
+        </div>
+        <p id="exportStatus" class="export-status" role="status" aria-live="polite"></p>
+        <p>Selecciona varios archivos con Ctrl o Shift, o agrégalos en selecciones separadas. Se acumulan hasta pulsar Cargar archivos.</p>
+        <p id="uploadStatus" role="status" aria-live="polite"></p>
+        <details id="uploadDetails" open>
+          <summary>Archivos de esta sesión <small>Ver la lista y el estado de carga</small></summary>
+          <div class="toolbar disclosure-content">
+            <button id="loadBtn">Cargar archivos</button>
+            <button id="saveActiveBtn" class="outline">Guardar archivo activo</button>
+            <button id="saveAllBtn" class="outline">Guardar todos</button>
+            <button id="clearSessionBtn" class="outline">Borrar todos de esta sesión</button>
+          </div>
+          <div id="uploadList" class="disclosure-content" aria-label="Estado de cada archivo"></div>
+        </details>
+        <div id="datasetToolbar" class="toolbar" hidden>
+          <label for="datasetSelect">Archivo activo:</label>
+          <select id="datasetSelect"></select>
+        </div>
+        <p class="muted">PDF del reporte actual sigue el reporte que estás viendo. PDF completo de todos incluye cada archivo de la sesión.</p>
+        <details>
+          <summary>Descargar CSV de prueba</summary>
+          <div class="examples">
+            <a href="/static/ejemplos/ventas.csv" download>Ventas</a>
+            <a href="/static/ejemplos/inventario.csv" download>Inventario</a>
+            <a href="/static/ejemplos/gastos.csv" download>Gastos</a>
+            <a href="/static/ejemplos/clientes.csv" download>Clientes</a>
+            <a href="/static/ejemplos/encuestas.csv" download>Encuestas</a>
+            <a href="/static/ejemplos/produccion.csv" download>Producción</a>
+          </div>
+        </details>
+        <details class="saved-files" id="savedFilesDetails">
+          <summary>Mis archivos guardados <small>Abre archivos de sesiones anteriores</small></summary>
+          <button id="deleteAllSavedBtn" class="outline">Eliminar todos los guardados</button>
+          <div id="savedFilesList" aria-live="polite"></div>
+        </details>
+        <div id="suggestions" class="suggestions"></div>
+      </div>
+
+      <div class="card navigation-card">
+        <span class="eyebrow">02 / EXPLORA LOS ARCHIVOS</span>
+        <div class="toolbar carousel-controls" aria-label="Navegación entre archivos">
+          <button id="prevDatasetBtn" aria-label="Archivo anterior">← Anterior</button>
+          <span id="carouselPosition" role="status" aria-live="polite">Sin archivos</span>
+          <button id="nextDatasetBtn" aria-label="Archivo siguiente">Siguiente →</button>
+        </div>
+        <div class="toolbar">
+          <button id="allSummariesBtn">Ver todos los resúmenes</button>
+          <button id="allChartsBtn">Ver todas las gráficas</button>
+          <button id="carouselBtn" hidden>Volver al carrusel</button>
+        </div>
+      </div>
+
+      <div id="summaryCard" class="card" aria-roledescription="carrusel">
+        <h2>Resumen</h2>
+        <p id="activeFileLabel">No hay archivo activo.</p>
+        <div id="metrics" class="grid"></div>
+      </div>
+
+      <details id="chartsCard" class="card section-disclosure" open>
+        <summary>Gráficas del negocio <small>Pliega esta sección para concentrarte en el reporte</small></summary>
+        <div class="disclosure-content">
+        <div class="toolbar carousel-controls">
+          <button id="prevChartDatasetBtn" aria-label="Gráficas del archivo anterior">← Archivo anterior</button>
+          <span id="chartFileLabel"></span>
+          <button id="nextChartDatasetBtn" aria-label="Gráficas del archivo siguiente">Archivo siguiente →</button>
+        </div>
+        <p id="chartStatus" role="status">Carga un archivo CSV o JSON para visualizar sus datos.</p>
+        <div id="charts" class="chart-grid"></div>
+        </div>
+      </details>
+
+      <div id="allView" hidden>
+        <section id="allSummaries" class="card"><h2>Todos los resúmenes</h2><div id="allSummaryContent"></div></section>
+        <section id="allCharts" class="card"><h2>Todas las gráficas</h2><div id="allChartContent"></div></section>
+      </div>
+
+      <div id="reportSection" class="card" aria-labelledby="reportHeading">
+        <span class="eyebrow">03 / HALLAZGOS Y REPORTE</span>
+        <h2 id="reportHeading">Reporte y descargas</h2>
+        <div class="toolbar report-tabs" aria-label="Alcance del reporte">
+          <button id="reportCurrentBtn" class="outline">Archivo activo</button>
+          <button id="reportAllBtn" class="outline">Todos los archivos</button>
+        </div>
+        <p id="analysisStatus" role="status" aria-live="polite"></p>
+        <progress id="analysisProgress" max="1" value="0" hidden aria-label="Progreso del análisis"></progress>
+        <textarea id="analysisOutput" readonly aria-label="Contenido del reporte IA" placeholder="Tu análisis aparecerá aquí. Elige un archivo o analiza todos para empezar."></textarea>
+        <div class="report-footer">
+        <p id="pdfHelp" class="muted">El PDF incluye el texto del reporte, indicadores y gráficas.</p>
+        <div class="toolbar">
+          <button id="analyzeCurrentBottomBtn" class="secondary">Analizar archivo visible con IA</button>
+          <button id="analyzeAllBottomBtn" class="secondary">Analizar todos los archivos con IA</button>
+          <button id="pdfBottomBtn" class="warning">Descargar PDF actual</button>
+          <button id="pdfAllBottomBtn" class="outline">Descargar PDF completo</button>
+        </div>
+        <p id="exportStatusBottom" class="export-status" role="status" aria-live="polite"></p>
+        </div>
+      </div>
+    </div>
+
+    <script src="/static/charts.js"></script>
+    <script src="/static/account.js" defer></script>
+    <script>
+      const apiBase = location.protocol === 'file:' ? 'http://localhost:8000' : location.origin;
+      const state = {
+        rows: [],
+        metrics: {},
+        fileName: '',
+        inferredColumns: {},
+        datasets: [],
+        activeDataset: null,
+        uploads: [],
+        uploading: false,
+        viewMode: 'single',
+        reportScope: 'single',
+        analysisRunning: false,
+        batchStatus: '',
+        exporting: false,
+        analysisCompleted: 0,
+        analysisTotal: 0,
+      };
+
+      const suggestions = [
+        'ventas',
+        'compras',
+        'inventario',
+        'gastos operativos',
+        'margen bruto',
+        'clientes',
+        'proveedores',
+        'ventas por mes'
+      ];
+
+      const suggestionsContainer = document.getElementById('suggestions');
+      suggestions.forEach((label) => {
+        const pill = document.createElement('button');
+        pill.className = 'pill';
+        pill.type = 'button';
+        pill.textContent = label;
+        pill.onclick = () => {
+          if (state.activeDataset) {
+            state.activeDataset.analysis += `\n\nSugerencia: ${label}\n`;
+            renderReport();
+          }
+        };
+        suggestionsContainer.appendChild(pill);
+      });
+
+      async function postJson(url, body) {
+        const res = await fetch(url, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(body),
+        });
+        if (res.status === 401) {
+          window.location.replace('/login');
+          throw new Error('Tu sesión terminó. Inicia sesión para continuar.');
+        }
+        const data = await res.json();
+        if (!res.ok) {
+          throw new Error(data.detail || 'Error en la solicitud');
+        }
+        return data;
+      }
+
+      document.getElementById('loadBtn').onclick = async () => {
+        if (state.uploading) return;
+        const input = document.getElementById('fileInput');
+        enqueueFiles(Array.from(input.files));
+        const batch = state.uploads.filter(item => item.status === 'pending' || item.status === 'error');
+        if (!batch.length) {
+          alert('Selecciona uno o varios archivos CSV o JSON');
+          return;
+        }
+        const button = document.getElementById('loadBtn');
+        const status = document.getElementById('uploadStatus');
+        const firstNewIndex = state.datasets.length;
+        const errors = [];
+        let loaded = 0;
+        state.uploading = true;
+        button.disabled = true;
+        input.disabled = true;
+        try {
+          for (let i = 0; i < batch.length; i++) {
+            const item = batch[i];
+            const file = item.file;
+            item.status = 'loading';
+            item.error = '';
+            renderUploadList();
+            status.textContent = `Cargando ${i + 1} de ${batch.length}: ${file.name}`;
+            try {
+              const res = await postJson(`${apiBase}/api/upload`, {
+                filename: file.name,
+                content: await file.text(),
+              });
+              res.analysis = `Archivo cargado: ${res.filename}\nColumnas detectadas: ${Object.keys(res.inferred_columns).join(', ') || 'No detectadas'}\n`;
+              res.analysisGenerated = false;
+              state.datasets.push(res);
+              item.dataset = res;
+              item.status = 'loaded';
+              loaded++;
+              refreshDatasetSelect();
+              if (loaded === 1) selectDataset(firstNewIndex);
+            } catch (error) {
+              item.status = 'error';
+              item.error = error.message;
+              errors.push(`${file.name}: ${error.message}`);
+            }
+            renderUploadList();
+          }
+          refreshDatasetSelect();
+          status.textContent = `${loaded} de ${batch.length} archivos cargados. ${state.datasets.length} disponibles en esta sesión. Usa Ver archivo para revisar cada uno.`;
+          if (errors.length) status.textContent += `\nNo se pudieron cargar:\n${errors.join('\n')}`;
+          input.value = '';
+        } finally {
+          button.disabled = false;
+          input.disabled = false;
+          state.uploading = false;
+          renderViews();
+          renderReport();
+        }
+      };
+
+      function enqueueFiles(files) {
+        for (const file of files) {
+          if (!state.uploads.some(item => item.file === file)) state.uploads.push({file, status: 'pending', error: '', dataset: null});
+        }
+        renderUploadList();
+      }
+
+      document.getElementById('fileInput').onchange = event => {
+        enqueueFiles(Array.from(event.target.files));
+        event.target.value = '';
+        const pending = state.uploads.filter(item => item.status === 'pending').length;
+        document.getElementById('uploadStatus').textContent = `${pending} archivos pendientes. Pulsa Cargar archivos para procesarlos.`;
+      };
+
+      function renderUploadList() {
+        const list = document.getElementById('uploadList');
+        list.replaceChildren();
+        state.uploads.forEach(item => {
+          const row = document.createElement('div');
+          const active = item.dataset && item.dataset === state.activeDataset;
+          row.className = `upload-item${active ? ' active' : ''}${item.status === 'error' ? ' error' : ''}`;
+          const text = document.createElement('span');
+          const statuses = {pending: 'Pendiente', loading: 'Cargando…', error: `Error: ${item.error}`, loaded: item.dataset ? `${item.dataset.rows.length} registros · ${(item.dataset.charts || []).length} gráficas` : ''};
+          text.textContent = `${item.file.name} — ${statuses[item.status]}${active ? ' · Archivo activo' : ''}`;
+          row.appendChild(text);
+          if (item.status === 'loaded') {
+            const button = document.createElement('button');
+            button.type = 'button';
+            button.textContent = active ? 'Viendo este archivo' : 'Ver archivo';
+            button.disabled = Boolean(active);
+            button.onclick = () => selectDataset(state.datasets.indexOf(item.dataset));
+            row.appendChild(button);
+          }
+          list.appendChild(row);
+        });
+      }
+
+      function refreshDatasetSelect() {
+        try {
+          sessionStorage.setItem('chatSessionDatasets', JSON.stringify(state.datasets.map(d => ({filename: d.filename, rows: d.rows}))));
+        } catch (error) {
+          if (typeof sessionStorage !== 'undefined') document.getElementById('uploadStatus').textContent = 'No se pudieron compartir los archivos con el chat: el almacenamiento de esta pestaña está lleno.';
+        }
+        const select = document.getElementById('datasetSelect');
+        select.replaceChildren();
+        state.datasets.forEach((dataset, index) => {
+          const option = document.createElement('option');
+          option.value = String(index);
+          option.textContent = `${index + 1}. ${dataset.filename} (${dataset.rows.length} registros)`;
+          select.appendChild(option);
+        });
+        document.getElementById('datasetToolbar').hidden = !state.datasets.length;
+        if (state.activeDataset) select.value = String(state.datasets.indexOf(state.activeDataset));
+      }
+
+      function selectDataset(index) {
+        const dataset = state.datasets[index];
+        if (!dataset) return;
+        if (state.activeDataset && state.reportScope === 'single') state.activeDataset.analysis = document.getElementById('analysisOutput').value;
+        state.activeDataset = dataset;
+        state.rows = dataset.rows;
+        state.metrics = dataset.metrics;
+        state.fileName = dataset.filename;
+        state.inferredColumns = dataset.inferred_columns;
+        state.viewMode = 'single';
+        if (!state.analysisRunning) state.reportScope = 'single';
+        document.getElementById('datasetSelect').value = String(index);
+        renderViews();
+        renderReport();
+        renderUploadList();
+      }
+
+      document.getElementById('datasetSelect').onchange = event => selectDataset(Number(event.target.value));
+
+      function renderMetrics(metrics, target) {
+        const metricEl = target || document.getElementById('metrics');
+        metricEl.replaceChildren();
+        const items = metrics.summary || [{label: 'Registros', value: metrics.total_registros || 0, format: 'number'}];
+        items.forEach(item => {
+          const div = document.createElement('div');
+          div.className = 'metric';
+          const label = document.createElement('label');
+          label.textContent = item.label;
+          const value = document.createElement('strong');
+          const formatted = Number(item.value).toLocaleString('es-SV', {maximumFractionDigits: 2});
+          value.textContent = item.format === 'money' ? `$${formatted}` : item.format === 'percent' ? `${formatted}%` : formatted;
+          div.appendChild(label);
+          div.appendChild(value);
+          metricEl.appendChild(div);
+        });
+      }
+
+      function drawDatasetCharts(dataset, target, status) {
+        try {
+          renderCharts(dataset.charts || [], dataset.rows.length, target, status);
+        } catch (error) {
+          (target || document.getElementById('charts')).replaceChildren();
+          (status || document.getElementById('chartStatus')).textContent = `El archivo está cargado, pero no se pudieron dibujar sus gráficas: ${error.message}`;
+        }
+      }
+
+      function renderViews() {
+        const count = state.datasets.length;
+        const dataset = state.activeDataset;
+        const index = state.datasets.indexOf(dataset);
+        const all = state.viewMode === 'all';
+        document.getElementById('sessionCount').textContent = count.toLocaleString('es-SV');
+        document.getElementById('sessionRows').textContent = state.datasets.reduce((total, entry) => total + entry.rows.length, 0).toLocaleString('es-SV');
+        document.getElementById('sessionReports').textContent = state.datasets.filter(entry => entry.analysisGenerated).length.toLocaleString('es-SV');
+        updateActions();
+        document.getElementById('summaryCard').hidden = all;
+        document.getElementById('chartsCard').hidden = all;
+        document.getElementById('allView').hidden = !all;
+        document.getElementById('carouselBtn').hidden = !all;
+        document.getElementById('carouselPosition').textContent = dataset ? `${index + 1} de ${count} — ${dataset.filename}` : 'Sin archivos';
+        ['prevDatasetBtn', 'nextDatasetBtn', 'prevChartDatasetBtn', 'nextChartDatasetBtn'].forEach(id => {document.getElementById(id).disabled = count < 2;});
+        ['allSummariesBtn', 'allChartsBtn'].forEach(id => {document.getElementById(id).disabled = !count;});
+        if (!dataset) return;
+        document.getElementById('activeFileLabel').textContent = `Archivo activo: ${dataset.filename} · ${dataset.rows.length} registros`;
+        document.getElementById('chartFileLabel').textContent = dataset.filename;
+        if (!all) {
+          renderMetrics(dataset.metrics);
+          drawDatasetCharts(dataset);
+          return;
+        }
+        const summaries = document.getElementById('allSummaryContent');
+        const charts = document.getElementById('allChartContent');
+        summaries.replaceChildren();
+        charts.replaceChildren();
+        state.datasets.forEach((entry, entryIndex) => {
+          const summaryBlock = document.createElement('section');
+          summaryBlock.className = 'dataset-block';
+          const heading = document.createElement('h3');
+          heading.textContent = `${entryIndex + 1}. ${entry.filename}`;
+          const grid = document.createElement('div');
+          grid.className = 'grid';
+          summaryBlock.appendChild(heading);
+          summaryBlock.appendChild(grid);
+          renderMetrics(entry.metrics, grid);
+          summaries.appendChild(summaryBlock);
+          const chartBlock = document.createElement('section');
+          chartBlock.className = 'dataset-block';
+          const chartHeading = document.createElement('h3');
+          chartHeading.textContent = `${entryIndex + 1}. ${entry.filename}`;
+          const status = document.createElement('p');
+          const chartGrid = document.createElement('div');
+          chartGrid.className = 'chart-grid';
+          chartBlock.appendChild(chartHeading);
+          chartBlock.appendChild(status);
+          chartBlock.appendChild(chartGrid);
+          charts.appendChild(chartBlock);
+          drawDatasetCharts(entry, chartGrid, status);
+        });
+      }
+
+      function moveDataset(offset) {
+        if (!state.datasets.length) return;
+        selectDataset((state.datasets.indexOf(state.activeDataset) + offset + state.datasets.length) % state.datasets.length);
+      }
+      ['prevDatasetBtn', 'prevChartDatasetBtn'].forEach(id => {document.getElementById(id).onclick = () => moveDataset(-1);});
+      ['nextDatasetBtn', 'nextChartDatasetBtn'].forEach(id => {document.getElementById(id).onclick = () => moveDataset(1);});
+      function showAll(section) {
+        if (!state.datasets.length) return;
+        if (state.reportScope === 'single' && state.activeDataset) state.activeDataset.analysis = document.getElementById('analysisOutput').value;
+        state.viewMode = 'all';
+        state.reportScope = 'all';
+        renderViews();
+        renderReport();
+        document.getElementById(section).scrollIntoView({behavior: 'smooth', block: 'start'});
+      }
+      document.getElementById('allSummariesBtn').onclick = () => showAll('allSummaries');
+      document.getElementById('allChartsBtn').onclick = () => showAll('allCharts');
+      document.getElementById('carouselBtn').onclick = () => selectDataset(state.datasets.indexOf(state.activeDataset));
+
+      function formatAllReports() {
+        return state.datasets.map((dataset, index) => `${index + 1}. ${dataset.filename}\n${dataset.analysisStatus || 'Sin análisis generado'}\n\n${dataset.analysis || ''}`).join('\n\n────────────────────────\n\n');
+      }
+
+      function updateActions() {
+        const unavailable = !state.datasets.length || state.analysisRunning || state.exporting;
+        ['analyzeBtn', 'analyzeAllBtn', 'analyzeCurrentBottomBtn', 'analyzeAllBottomBtn', 'pdfBtn', 'pdfBottomBtn', 'pdfAllBtn', 'pdfAllBottomBtn'].forEach(id => {document.getElementById(id).disabled = unavailable;});
+        ['reportCurrentBtn', 'reportAllBtn'].forEach(id => {document.getElementById(id).disabled = !state.datasets.length;});
+      }
+
+      function renderReport() {
+        if (state.reportScope === 'all') {
+          document.getElementById('analysisOutput').value = formatAllReports();
+          document.getElementById('analysisStatus').textContent = state.batchStatus || `Reportes de ${state.datasets.length} archivos, separados por nombre.`;
+        } else if (state.activeDataset) {
+          const dataset = state.activeDataset;
+          document.getElementById('analysisOutput').value = dataset.analysis || '';
+          document.getElementById('analysisStatus').textContent = dataset.analysisStatus || `Reporte de ${dataset.filename}`;
+        }
+        const count = state.reportScope === 'all' ? state.datasets.length : state.activeDataset ? 1 : 0;
+        const scope = state.reportScope === 'all' ? `${count} archivos` : state.activeDataset ? state.activeDataset.filename : 'ningún archivo';
+        document.getElementById('pdfHelp').textContent = `Reporte actual: ${scope}. El PDF conserva este texto e incluye sus indicadores y gráficas. Los archivos sin análisis se identifican como pendientes.`;
+        document.getElementById('reportCurrentBtn').ariaPressed = String(state.reportScope === 'single');
+        document.getElementById('reportAllBtn').ariaPressed = String(state.reportScope === 'all');
+        document.getElementById('analysisProgress').hidden = !state.analysisRunning;
+        document.getElementById('analysisProgress').max = state.analysisTotal || 1;
+        document.getElementById('analysisProgress').value = state.analysisCompleted;
+        document.getElementById('sessionReports').textContent = state.datasets.filter(entry => entry.analysisGenerated).length.toLocaleString('es-SV');
+        updateActions();
+      }
+
+      document.getElementById('reportCurrentBtn').onclick = () => {
+        state.reportScope = 'single';
+        renderReport();
+      };
+      document.getElementById('reportAllBtn').onclick = () => {
+        if (state.reportScope === 'single' && state.activeDataset) state.activeDataset.analysis = document.getElementById('analysisOutput').value;
+        state.reportScope = 'all';
+        renderReport();
+      };
+
+      async function analyzeDatasets(all) {
+        if (state.analysisRunning || state.exporting) return;
+        if (!state.datasets.length) {alert('Primero carga un archivo.'); return;}
+        const datasets = all ? [...state.datasets] : [state.activeDataset];
+        if (state.reportScope === 'single' && state.activeDataset) state.activeDataset.analysis = document.getElementById('analysisOutput').value;
+        state.reportScope = all ? 'all' : 'single';
+        state.analysisRunning = true;
+        state.analysisTotal = datasets.length;
+        state.analysisCompleted = 0;
+        const ids = ['analyzeBtn', 'analyzeAllBtn', 'analyzeCurrentBottomBtn', 'analyzeAllBottomBtn'];
+        ids.forEach(id => {document.getElementById(id).disabled = true;});
+        const triggerIds = all ? ['analyzeAllBtn', 'analyzeAllBottomBtn'] : ['analyzeBtn', 'analyzeCurrentBottomBtn'];
+        const labels = triggerIds.map(id => document.getElementById(id).textContent);
+        triggerIds.forEach(id => {document.getElementById(id).textContent = 'Analizando…';});
+        let completed = 0;
+        let failed = 0;
+        datasets.forEach(dataset => {dataset.analysisStatus = `Pendiente: ${dataset.filename}`;});
+        // Start the first request and scroll immediately, before waiting for the response.
+        document.getElementById('reportSection').scrollIntoView({behavior: 'smooth', block: 'start'});
+        try {
+          for (let index = 0; index < datasets.length; index++) {
+            const dataset = datasets[index];
+            dataset.analyzing = true;
+            dataset.analysisStatus = `Analizando ${dataset.filename}…`;
+            state.batchStatus = `Analizando ${index + 1} de ${datasets.length}: ${dataset.filename}`;
+            renderReport();
+            try {
+              const result = await postJson(`${apiBase}/api/analyze`, {rows: dataset.rows, metrics: dataset.metrics});
+              dataset.analysis = result.analysis;
+              dataset.analysisGenerated = true;
+              dataset.analysisStatus = `Análisis completado: ${dataset.filename}`;
+              completed++;
+            } catch (error) {
+              dataset.analysisStatus = `No se pudo analizar ${dataset.filename}: ${error.message}`;
+              failed++;
+              if (!all) alert(error.message);
+            } finally {
+              dataset.analyzing = false;
+              state.analysisCompleted++;
+            }
+            renderReport();
+          }
+          state.batchStatus = `${completed} de ${datasets.length} archivos analizados${failed ? `; ${failed} con error (ver detalle por archivo)` : ''}.`;
+        } finally {
+          state.analysisRunning = false;
+          ids.forEach(id => {document.getElementById(id).disabled = false;});
+          triggerIds.forEach((id, index) => {document.getElementById(id).textContent = labels[index];});
+          renderReport();
+        }
+      }
+      document.getElementById('analyzeBtn').onclick = () => analyzeDatasets(false);
+      document.getElementById('analyzeCurrentBottomBtn').onclick = () => analyzeDatasets(false);
+      document.getElementById('analyzeAllBtn').onclick = () => analyzeDatasets(true);
+      document.getElementById('analyzeAllBottomBtn').onclick = () => analyzeDatasets(true);
+      renderViews();
+
+      async function downloadPdf(forceAll = false) {
+        if (state.exporting || state.analysisRunning) return;
+        if (!state.datasets.length) {
+          alert('Primero carga un archivo.');
+          return;
+        }
+        if (state.reportScope === 'single') state.activeDataset.analysis = document.getElementById('analysisOutput').value;
+        const all = forceAll || state.reportScope === 'all';
+        const datasets = all ? [...state.datasets] : [state.activeDataset];
+        const snapshot = {
+          report_text: all && state.reportScope !== 'all' ? formatAllReports() : document.getElementById('analysisOutput').value,
+          reports: datasets.map(dataset => ({
+            filename: dataset.filename, rows: dataset.rows, analysis: dataset.analysis || '',
+            status: dataset.analysisStatus || (dataset.analysisGenerated ? 'Análisis generado' : 'Sin análisis generado'),
+          })),
+        };
+        const downloadName = all ? 'analisis_completo.pdf' : `analisis_${datasets[0].filename.replace(/\.[^.]+$/, '').replace(/[^a-zA-Z0-9_-]/g, '_')}.pdf`;
+        const scopeLabel = all ? `${datasets.length} archivos` : datasets[0].filename;
+        state.exporting = true;
+        updateActions();
+        setExportStatus(`Preparando PDF de ${scopeLabel}…`);
+        try {
+          const result = await postJson(`${apiBase}/api/export-pdf`, snapshot);
+          const response = await fetch(new URL(result.download_url, apiBase), {cache: 'no-store'});
+          if (response.status === 401) {
+            window.location.replace('/login');
+            throw new Error('Tu sesión terminó. Inicia sesión para continuar.');
+          }
+          if (!response.ok) throw new Error('No se pudo descargar el PDF. Inténtalo de nuevo.');
+          const blob = await response.blob();
+          if (!blob.type.includes('application/pdf')) throw new Error('El servidor no devolvió un PDF válido.');
+          const objectUrl = URL.createObjectURL(blob);
+          const link = document.createElement('a');
+          link.href = objectUrl;
+          link.download = downloadName;
+          document.body.appendChild(link);
+          link.click();
+          link.remove();
+          setTimeout(() => URL.revokeObjectURL(objectUrl), 60000);
+          setExportStatus(`Descarga iniciada: ${downloadName}. Incluye reporte, resúmenes y gráficas de ${scopeLabel}.`);
+        } catch (error) {
+          setExportStatus(`No se pudo descargar el PDF: ${error.message}`);
+        } finally {
+          state.exporting = false;
+          updateActions();
+        }
+      }
+      function setExportStatus(message) {
+        document.getElementById('exportStatus').textContent = message;
+        document.getElementById('exportStatusBottom').textContent = message;
+      }
+      document.getElementById('pdfBtn').onclick = () => downloadPdf();
+      document.getElementById('pdfBottomBtn').onclick = () => downloadPdf();
+      document.getElementById('pdfAllBtn').onclick = () => downloadPdf(true);
+      document.getElementById('pdfAllBottomBtn').onclick = () => downloadPdf(true);
+
+      async function renderSavedFiles() {
+        const list = document.getElementById('savedFilesList');
+        list.textContent = 'Cargando archivos guardados…';
+        try {
+          const response = await fetch('/api/datasets', {credentials: 'same-origin', cache: 'no-store'});
+          if (response.status === 401) {window.location.replace('/login'); return;}
+          if (!response.ok) throw new Error('No se pudieron consultar los archivos guardados.');
+          const data = await response.json();
+          list.replaceChildren();
+          if (!data.datasets.length) {
+            list.textContent = 'Todavía no hay archivos permanentes.';
+            return;
+          }
+          data.datasets.forEach(dataset => {
+            const row = document.createElement('div');
+            row.className = 'saved-file';
+            const name = document.createElement('span');
+            name.textContent = dataset.filename;
+            const actions = document.createElement('div');
+            actions.className = 'saved-file-actions';
+            const open = document.createElement('button');
+            open.type = 'button';
+            open.textContent = 'Abrir';
+            open.onclick = async () => {
+              try {
+                const response = await fetch(`/api/datasets/${dataset.id}`, {credentials: 'same-origin', cache: 'no-store'});
+                if (!response.ok) throw new Error('No se pudo abrir el archivo guardado.');
+                const upload = await response.json();
+                upload.analysis = `Archivo recuperado: ${upload.filename}\nColumnas detectadas: ${Object.keys(upload.inferred_columns).join(', ') || 'No detectadas'}\n`;
+                upload.analysisGenerated = false;
+                state.datasets.push(upload);
+                refreshDatasetSelect();
+                selectDataset(state.datasets.length - 1);
+                document.getElementById('savedFilesDetails').open = false;
+              } catch (error) {
+                alert(error.message);
+              }
+            };
+            const remove = document.createElement('button');
+            remove.type = 'button';
+            remove.className = 'outline';
+            remove.textContent = 'Eliminar';
+            remove.onclick = async () => {
+              if (!confirm(`¿Eliminar permanentemente ${dataset.filename}?`)) return;
+              const response = await fetch(`/api/datasets/${dataset.id}`, {method: 'DELETE', credentials: 'same-origin'});
+              if (!response.ok) throw new Error('No se pudo eliminar el archivo.');
+              await renderSavedFiles();
+            };
+            actions.append(open, remove);
+            row.append(name, actions);
+            list.appendChild(row);
+          });
+        } catch (error) {
+          list.textContent = error.message;
+        }
+      }
+
+      async function saveSessionFiles(all) {
+        if (state.savingFiles) return;
+        const files = all ? [...state.datasets] : [state.activeDataset].filter(Boolean);
+        if (!files.length) {alert('Primero carga un archivo.'); return;}
+        state.savingFiles = true;
+        const buttons = ['saveActiveBtn', 'saveAllBtn'].map(id => document.getElementById(id));
+        buttons.forEach(button => {button.disabled = true;});
+        let saved = 0;
+        const errors = [];
+        try {
+          for (const file of files) {
+            setExportStatus(`Guardando ${saved + errors.length + 1} de ${files.length}: ${file.filename}`);
+            try {
+              await postJson('/api/datasets', {filename: file.filename, rows: file.rows});
+              saved++;
+            } catch (error) {errors.push(`${file.filename}: ${error.message}`);}
+          }
+          document.getElementById('savedFilesDetails').open = true;
+          await renderSavedFiles();
+          setExportStatus(`${saved} de ${files.length} archivos guardados permanentemente.${errors.length ? ' No se pudieron guardar: ' + errors.join('; ') : ''}`);
+        } finally {
+          buttons.forEach(button => {button.disabled = false;});
+          state.savingFiles = false;
+        }
+      }
+      document.getElementById('saveActiveBtn').onclick = () => saveSessionFiles(false);
+      document.getElementById('saveAllBtn').onclick = () => saveSessionFiles(true);
+
+      const savedFilesDetails = document.getElementById('savedFilesDetails');
+      document.getElementById('clearSessionBtn').onclick = () => {
+        if (state.uploading || state.analysisRunning) {alert('Espera a que termine la operación actual.'); return;}
+        if (!confirm('¿Borrar todos los archivos de esta sesión? Los guardados permanecerán disponibles.')) return;
+        state.datasets = []; state.uploads = []; state.activeDataset = null;
+        state.rows = []; state.metrics = {}; state.fileName = ''; state.inferredColumns = {};
+        document.getElementById('fileInput').value = '';
+        refreshDatasetSelect(); renderUploadList(); renderViews(); renderReport();
+        document.getElementById('uploadStatus').textContent = 'Sesión vacía. Agrega archivos para comenzar.';
+      };
+      document.getElementById('deleteAllSavedBtn').onclick = async () => {
+        if (!confirm('¿Eliminar permanentemente todos tus archivos guardados y sus conversaciones?')) return;
+        try {
+          const response = await fetch('/api/datasets', {method: 'DELETE', credentials: 'same-origin'});
+          if (!response.ok) throw new Error('No se pudieron eliminar los archivos guardados.');
+          await renderSavedFiles();
+        } catch (error) {alert(error.message);}
+      };
+      if (savedFilesDetails && typeof savedFilesDetails.addEventListener === 'function') {
+        savedFilesDetails.addEventListener('toggle', event => {
+          if (event.target.open) renderSavedFiles();
+        });
+      }
+      renderReport();
+      async function restoreSessionFiles() {
+        if (typeof sessionStorage === 'undefined') return;
+        let stored;
+        try {stored = JSON.parse(sessionStorage.getItem('chatSessionDatasets') || '[]');}
+        catch (error) {return;}
+        for (const file of stored) {
+          try {
+            const dataset = await postJson('/api/upload', {filename: 'session.json', content: JSON.stringify(file.rows)});
+            dataset.filename = file.filename;
+            dataset.analysis = ''; dataset.analysisGenerated = false;
+            state.datasets.push(dataset);
+            state.uploads.push({file: {name: file.filename}, status: 'loaded', error: '', dataset});
+          } catch (error) {document.getElementById('uploadStatus').textContent = error.message;}
+        }
+        if (state.datasets.length) {
+          refreshDatasetSelect(); selectDataset(0);
+        }
+      }
+      restoreSessionFiles();
+    </script>
+  </body>
+</html>

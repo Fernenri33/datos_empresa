@@ -1,0 +1,13 @@
+producto,categoria,stock,precio,stock_minimo
+Laptop,Tecnologia,12,800,5
+Monitor,Tecnologia,25,200,10
+Teclado,Accesorios,80,50,20
+Mouse,Accesorios,0,30,25
+Silla,Mobiliario,18,150,8
+Escritorio,Mobiliario,7,220,5
+Impresora,Oficina,4,180,6
+Papel,Oficina,150,5,50
+Disco SSD,Componentes,32,75,15
+Memoria RAM,Componentes,46,40,20
+Camara web,Accesorios,9,60,10
+Audifonos,Accesorios,60,35,20

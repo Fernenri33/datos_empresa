@@ -1,0 +1,13 @@
+id,segmento,ciudad,compras_mensuales,ticket_promedio
+1,Empresa,San Salvador,8,240
+2,Individual,Santa Ana,2,35
+3,Empresa,San Miguel,12,320
+4,Individual,San Salvador,1,50
+5,Distribuidor,Santa Ana,18,480
+6,Empresa,San Salvador,10,280
+7,Individual,San Miguel,3,45
+8,Distribuidor,San Salvador,25,600
+9,Empresa,Santa Ana,6,190
+10,Individual,San Salvador,4,60
+11,Distribuidor,San Miguel,20,520
+12,Empresa,San Miguel,9,260

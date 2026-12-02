@@ -1,0 +1,17 @@
+fecha,producto,categoria,ventas,costos,cantidad
+2026-01-05,Laptop,Tecnologia,1600,1200,2
+2026-01-12,Monitor,Tecnologia,600,390,3
+2026-01-20,Teclado,Accesorios,250,150,5
+2026-02-04,Laptop,Tecnologia,2400,1800,3
+2026-02-14,Mouse,Accesorios,180,90,6
+2026-02-22,Monitor,Tecnologia,800,520,4
+2026-03-03,Silla,Mobiliario,900,600,6
+2026-03-15,Teclado,Accesorios,400,240,8
+2026-03-28,Laptop,Tecnologia,3200,2400,4
+2026-04-06,Monitor,Tecnologia,1000,650,5
+2026-04-17,Silla,Mobiliario,1200,800,8
+2026-04-25,Mouse,Accesorios,300,150,10
+2026-05-05,Laptop,Tecnologia,4000,3000,5
+2026-05-16,Teclado,Accesorios,600,360,12
+2026-06-03,Silla,Mobiliario,1500,1000,10
+2026-06-21,Monitor,Tecnologia,1400,910,7
