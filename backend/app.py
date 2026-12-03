@@ -25,7 +25,8 @@ app.state.data_store = DataStore(DATA_DB_PATH)
 
 @app.middleware('http')
 async def require_login(request: Request, call_next):
-    public = {'/login', '/api/auth/login', '/health', '/static/styles.css', '/static/login.js',
+    public = {'/login', '/api/auth/login', '/register', '/api/auth/register', '/health',
+              '/static/styles.css', '/static/login.js', '/static/register.js',
               '/static/chat.js', '/static/chat.css'}
     # Same-origin requests only; protect cookie-authenticated actions and login from CSRF.
     origin = request.headers.get('origin')
@@ -88,6 +89,42 @@ def login(payload: LoginPayload, request: Request):
                         secure=AUTH_COOKIE_SECURE, samesite='strict', path='/')
     return response
 
+class RegisterPayload(BaseModel):
+    email: str = Field(..., min_length=3, max_length=254)
+    password: str = Field(..., min_length=12, max_length=1024)
+
+
+@app.get('/register', include_in_schema=False)
+def register_page(request: Request):
+    if request.app.state.auth_store.session_email(request.cookies.get(COOKIE_NAME)):
+        return RedirectResponse('/', status_code=303)
+    return FileResponse(os.path.join(BASE_DIR, 'frontend', 'register.html'))
+
+
+@app.post('/api/auth/register')
+def register(payload: RegisterPayload, request: Request):
+    store = request.app.state.auth_store
+    try:
+        store.check_login_limit(request.client.host if request.client else 'unknown', payload.email)
+    except LoginRateLimited as exc:
+        raise HTTPException(
+            status_code=429,
+            detail='Demasiados intentos. Espera un minuto e inténtalo de nuevo.',
+            headers={'Retry-After': str(exc.retry_after)}
+        )
+    try:
+        email = store.create_user(payload.email, payload.password)
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc))
+
+    store.end_session(request.cookies.get(COOKIE_NAME))
+    token = store.create_session(email)
+    response = JSONResponse({'email': email})
+    response.set_cookie(
+        COOKIE_NAME, token, max_age=store.session_seconds, httponly=True,
+        secure=AUTH_COOKIE_SECURE, samesite='strict', path='/'
+    )
+    return response
 
 @app.get('/api/auth/me')
 def current_user(request: Request):
